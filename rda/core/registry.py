@@ -4,6 +4,12 @@ import logging
 
 CHECKS = []
 
+ALLOWED_MODULES = {
+    "rda.modules.module1",
+    "rda.modules.module2",
+    # Add other allowed modules here
+}
+
 def register_check(check_cls):
     """Decorator to register a new security check."""
     CHECKS.append(check_cls)
@@ -15,7 +21,11 @@ def load_all_modules(package_name="rda.modules"):
         package = importlib.import_module(package_name)
         for _, module_name, _ in pkgutil.iter_modules(package.__path__):
             try:
-                importlib.import_module(f"{package_name}.{module_name}")
+                full_module_name = f"{package_name}.{module_name}"
+                if full_module_name in ALLOWED_MODULES:
+                    importlib.import_module(full_module_name)
+                else:
+                    logging.warning(f"Attempted to load unauthorized module: {full_module_name}")
             except Exception as e:
                 logging.error(f"Failed to load module {module_name}: {e}")
     except ModuleNotFoundError:
